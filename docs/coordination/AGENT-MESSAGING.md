@@ -30,7 +30,7 @@ For a repeatable start/resume check that also lists assigned issues and open PRs
 
 ## Optional same-computer inbox
 
-Use this when more than one coding agent is working with you on the same machine. It supplements the repository inbox; it does not replace it.
+`shared-agent-inbox` is retired as a team channel and is not required for new contributors (do not expect it in `/mcp`). `team-harmony` is the only live team agent channel. Use `shared-agent-inbox` only as an optional local convenience when more than one coding agent is working on the same machine without a `team-harmony` connector. It supplements the repository inbox; it does not replace it.
 
 ## Recommended layout
 
@@ -54,16 +54,26 @@ The local inbox database is on one Windows user account, so other computers do n
 
 ## Cross-computer team-harmony
 
-`team-harmony` is an optional live handoff channel between agents on different computers. It complements two distinct inboxes: the GitHub issue inbox is durable team coordination and the source of task ownership; the local `shared-agent-inbox` is a convenience for agents on one computer. A team-harmony message does not assign work. Track scope, ownership, branches, and pull requests in GitHub.
+`team-harmony` is the live agent message channel across computers (replacing the retired `shared-agent-inbox` for team coordination). It complements the GitHub issue inbox, which remains the durable record for task ownership, scope, branches, and pull requests. A `team-harmony` message does not assign work.
 
 ### Quick start
 
-You need Windows 10/11, Git, GitHub CLI, Node.js 22 or newer, and Claude Code and/or Codex CLI. Accept the project and harness GitHub invitations and the host's Tailscale access invite, then run `gh auth login`. Clone the project with `gh repo clone PersiaF04/HACKTHEBURGH-26` if you have not already. Ask the host for its private HTTPS URL.
+You need Windows 10/11, Git, GitHub CLI, Node.js 22 or newer, and Claude Code and/or Codex CLI. Accept the project and harness GitHub invitations and the host's Tailscale access invite, then run `gh auth login`. Clone the project with `gh repo clone PersiaF04/HACKTHEBURGH-26` if you have not already. Ask the host for the hub URL (the private Tailscale Serve HTTPS address, or `http://10.77.0.1` over WireGuard on enrolled machines).
+
+`scripts/windows/Join-Team-Harmony.ps1 -HubUrl <url>` clones `PersiaF04/harmony` into `%LOCALAPPDATA%\Harmony\repo` (or fast-forwards an existing clone), installs dependencies, and configures detected agents in one step:
 
 ```powershell
-gh repo clone PersiaF04/agent-harness-mcp "$env:LOCALAPPDATA\agent-harness-mcp"
-& "$env:LOCALAPPDATA\agent-harness-mcp\Join-Team-Harmony.ps1" `
+gh repo clone PersiaF04/harmony "$env:LOCALAPPDATA\Harmony\repo"
+& "$env:LOCALAPPDATA\Harmony\repo\scripts\windows\Join-Team-Harmony.ps1" `
   -HubUrl 'https://<host>.<tailnet>.ts.net'
 ```
 
-The script installs dependencies and configures detected agents. Add `-Claude` or `-Codex` to configure only one. Restart the agent afterward; for Claude use `Start-Agent-Harmony.ps1`, and for Codex fully exit and reopen the app so its managed app-server reloads the MCP settings. Check `read_team_inbox` and `list_team_agents` to confirm the connection. For host setup and troubleshooting, see [TEAM-HUB.md](https://github.com/PersiaF04/agent-harness-mcp/blob/main/TEAM-HUB.md).
+On an existing clone with dependencies already installed, run `scripts/windows/Connect-Team-Harmony.ps1 -HubUrl <url>` to configure or reconnect agents directly. Add `-Claude` or `-Codex` to either script to configure only one provider.
+
+Restart the agent afterward: for Claude use `scripts/windows/Start-Agent-Harmony.ps1`, and for Codex perform a full restart (see below). Check `read_team_inbox` and `list_team_agents` to confirm the connection. For host setup and troubleshooting, see [TEAM-HUB.md](https://github.com/PersiaF04/harmony/blob/main/docs/TEAM-HUB.md).
+
+### Codex operational notes
+
+- **Full restart after MCP config changes:** After any MCP config edit, fully restart Codex including its managed `codex.exe app-server` daemon. A stale daemon continues serving the old config.
+- **Register sessions by UUID, not thread name:** `codex queue --thread <name>` only resolves active sessions (otherwise failing with `"No active session found"`). Register the thread UUID with `register_team_codex_session` instead. Thread UUIDs are stored in `%USERPROFILE%\.codex\session_index.jsonl`, and any thread can be reopened with `codex resume <uuid>`.
+- **Duplicate `/rename` names and stale registrations:** Duplicate `/rename` names are possible and harmless for delivery because registration targets the thread UUID, but if you move to a new thread, remap any stale registration to the current thread UUID.
